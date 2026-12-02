@@ -1,5 +1,6 @@
 SET client_encoding = 'UTF8';
 
+CREATE EXTENSION IF NOT EXISTS unaccent;
 -- Quem acessa o sistema
 CREATE TABLE usuarios (
   id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -12,17 +13,19 @@ CREATE TABLE usuarios (
 );
 
 CREATE TABLE clientes (
-  id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  nome             TEXT NOT NULL,
-  telefone         TEXT NOT NULL UNIQUE,
-  data_nascimento  DATE,
-  alergias_obs     TEXT,
-  observacoes      TEXT,
-  origem           TEXT NOT NULL DEFAULT 'manual'
-                   CHECK (origem IN ('manual', 'autocadastro')),
-  status           TEXT NOT NULL DEFAULT 'ativa'
-                   CHECK (status IN ('ativa', 'inativa', 'pendente')),
-  criado_em        TIMESTAMPTZ NOT NULL DEFAULT now()
+  id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  nome                    TEXT NOT NULL,
+  telefone                TEXT NOT NULL UNIQUE,
+  data_nascimento         DATE,
+  alergias_obs            TEXT,
+  observacoes             TEXT,
+  origem                  TEXT NOT NULL DEFAULT 'manual'
+                          CHECK (origem IN ('manual', 'autocadastro')),
+  status                  TEXT NOT NULL DEFAULT 'ativa'
+                          CHECK (status IN ('ativa', 'inativa', 'pendente')),
+  criado_em               TIMESTAMPTZ NOT NULL DEFAULT now(),
+  consentimento_whatsapp  BOOLEAN NOT NULL DEFAULT TRUE,
+  consentimento_em        TIMESTAMPTZ
 );
 
 -- Catálogo de serviços (configurado pela admin)
@@ -143,26 +146,48 @@ CREATE TABLE bloqueios (
 );
 
 CREATE TABLE lembretes (
-  id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  agendamento_id  BIGINT NOT NULL REFERENCES agendamentos(id) ON DELETE CASCADE,
-  enviar_em       TIMESTAMPTZ NOT NULL,
-  canal           TEXT NOT NULL DEFAULT 'whatsapp_link',
-  status          TEXT NOT NULL DEFAULT 'pendente'
-                  CHECK (status IN ('pendente', 'enviado', 'falhou')),
-  enviado_em      TIMESTAMPTZ,
-  mensagem        TEXT NOT NULL,
-  criado_em       TIMESTAMPTZ NOT NULL DEFAULT now()
+  id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  agendamento_id          BIGINT NOT NULL REFERENCES agendamentos(id) ON DELETE CASCADE,
+  enviar_em               TIMESTAMPTZ NOT NULL,
+  canal                   TEXT NOT NULL DEFAULT 'whatsapp',
+  status                  TEXT NOT NULL DEFAULT 'pendente'
+                          CHECK (status IN ('pendente','processando','enviado','entregue',
+                                            'lido','falhou','cancelado','ignorado')),
+  motivo_ignorado         TEXT,
+  horario_alterado        BOOLEAN NOT NULL DEFAULT FALSE,
+  mensagem_personalizada  TEXT,
+  tentativas              INTEGER NOT NULL DEFAULT 0,
+  erro                    TEXT,
+  provider_message_id     TEXT,
+  reservado_em            TIMESTAMPTZ,
+  enviado_em              TIMESTAMPTZ,
+  entregue_em             TIMESTAMPTZ,
+  lido_em                 TIMESTAMPTZ,
+  criado_em               TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX uq_lembretes_agendamento ON lembretes (agendamento_id);
+CREATE UNIQUE INDEX uq_lembretes_provider
+  ON lembretes (provider_message_id) WHERE provider_message_id IS NOT NULL;
+CREATE INDEX idx_lembretes_pendentes ON lembretes (enviar_em) WHERE status = 'pendente';
 
--- Sempre uma única linha (id = 1)
 CREATE TABLE configuracoes (
-  id                           SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-  fuso_horario                 TEXT NOT NULL DEFAULT 'America/Campo_Grande',
-  autoagendamento_ativo        BOOLEAN NOT NULL DEFAULT false,
-  exigir_aprovacao             BOOLEAN NOT NULL DEFAULT true,
-  modelo_mensagem_lembrete     TEXT NOT NULL DEFAULT
-    'Olá {{nome}}! Lembrando do seu horário amanhã, {{data}} às {{hora}} ({{servico}}).',
-  antecedencia_lembrete_horas  INTEGER NOT NULL DEFAULT 24
+  id                                    SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  fuso_horario                          TEXT NOT NULL DEFAULT 'America/Campo_Grande',
+  autoagendamento_ativo                 BOOLEAN NOT NULL DEFAULT false,
+  exigir_aprovacao                      BOOLEAN NOT NULL DEFAULT true,
+  lembrete_ativo                        BOOLEAN NOT NULL DEFAULT TRUE,
+  lembrete_antecedencia_horas           INTEGER NOT NULL DEFAULT 24
+                                        CHECK (lembrete_antecedencia_horas BETWEEN 1 AND 168),
+  lembrete_antecedencia_curta_minutos   INTEGER NOT NULL DEFAULT 60
+                                        CHECK (lembrete_antecedencia_curta_minutos BETWEEN 5 AND 720),
+  lembrete_antecedencia_minima_minutos  INTEGER NOT NULL DEFAULT 30
+                                        CHECK (lembrete_antecedencia_minima_minutos BETWEEN 0 AND 720),
+  lembrete_janela_inicio                TIME NOT NULL DEFAULT '06:30',
+  lembrete_janela_fim                   TIME NOT NULL DEFAULT '20:00',
+  lembrete_padrao_revisado              BOOLEAN NOT NULL DEFAULT FALSE,
+  lembrete_mensagem_modelo              TEXT NOT NULL DEFAULT
+    '{{saudacao}}, {{nome}}! Passando para lembrar do seu horário agendado para {{dia}}, às {{hora}} ({{servico}}). Você confirma? Responda SIM para confirmar ou me avise se precisar remarcar.',
+  CONSTRAINT ck_lembrete_janela CHECK (lembrete_janela_inicio < lembrete_janela_fim)
 );
 INSERT INTO configuracoes DEFAULT VALUES;
 

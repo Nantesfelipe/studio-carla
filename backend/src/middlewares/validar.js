@@ -1,5 +1,10 @@
 function formatar(erro) {
-  return erro.issues.map((i) => ({ campo: i.path.join('.'), mensagem: i.message }));
+  return erro.issues.flatMap((i) => {
+    if (i.code === 'unrecognized_keys') {
+      return i.keys.map((chave) => ({ campo: chave, mensagem: 'Campo não permitido' }));
+    }
+    return [{ campo: i.path.join('.'), mensagem: i.message }];
+  });
 }
 
 export const validar = ({ params, body }) => (req, res, next) => {

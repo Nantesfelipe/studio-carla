@@ -21,3 +21,20 @@ export async function login(email, senha) {
     usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, papel: usuario.papel },
   };
 }
+
+export async function obterUsuario(id) {
+  const usuario = await usuarios.buscarPorId(id);
+  if (!usuario) throw new AppError('Sessão inválida ou expirada', 401);
+  return usuario;
+}
+
+export async function alterarSenha(usuarioId, senhaAtual, novaSenha) {
+  const hash = await usuarios.buscarHashPorId(usuarioId);
+  if (!hash || !(await bcrypt.compare(senhaAtual, hash))) {
+    throw new AppError('Senha atual incorreta', 400);
+  }
+  if (senhaAtual === novaSenha) {
+    throw new AppError('A nova senha deve ser diferente da atual', 400);
+  }
+  await usuarios.atualizarSenha(usuarioId, await bcrypt.hash(novaSenha, 12));
+}

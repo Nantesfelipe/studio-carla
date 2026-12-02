@@ -18,6 +18,11 @@ export function logout(req, res) {
   res.status(204).end();
 }
 
-export function eu(req, res) {
-  res.json(req.usuario);
+export async function eu(req, res) {
+  res.json(await service.obterUsuario(req.usuario.id));
+}
+
+export async function alterarSenha(req, res) {
+  await service.alterarSenha(req.usuario.id, req.body.senha_atual, req.body.nova_senha);
+  res.status(204).end();
 }

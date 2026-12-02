@@ -1,5 +1,12 @@
 import { AppError } from '../utils/AppError.js';
 
+const MENSAGENS_DUPLICADO = {
+  clientes_telefone_key: 'Já existe uma cliente com esse telefone',
+  uq_servicos_nome: 'Já existe um serviço com esse nome',
+  uq_categorias_nome: 'Já existe uma categoria com esse nome',
+  usuarios_email_key: 'Já existe um usuário com esse e-mail',
+};
+
 export function rotaNaoEncontrada(req, res) {
   res.status(404).json({ erro: 'Rota não encontrada' });
 }
