@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --color-plum: #805769;
+  --color-plum-dark: #6a4558;
+  --color-ink: #3b2a33;
+  --color-muted: #7d6872;
+  --color-bg: #faf6f6;
+  --color-line: #eadfe1;
+  --color-tint: #f4eaec;
+  --color-rose: #d2b7bb;
+  --color-field: #a58490;
+
+  --color-chip-bg: #f4eaec;
+  --color-ok-bg: #e6f2ea;
+  --color-ok-fg: #2f6b45;
+  --color-warn-bg: #fbf0dc;
+  --color-warn-fg: #8a5a12;
+  --color-bad-bg: #fbe7e7;
+  --color-bad-fg: #a33a3a;
+  --color-neutral-bg: #efeaeb;
+  --color-neutral-fg: #6b5a62;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-script: "Pinyon Script", cursive;
+
+  --breakpoint-desk: 860px;
+  --breakpoint-wide: 1180px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  input,
+  button,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-plum);
+    outline-offset: 2px;
+  }
+}
