@@ -1,4 +1,5 @@
 import * as repo from '../repositories/agendamentos.repository.js';
+import * as clientesRepo from '../repositories/clientes.repository.js';
 import * as lembretes from './lembretes.service.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -66,28 +67,50 @@ export async function listar(filtros) {
 }
 
 export async function criar(dados, usuario) {
-  const cliente = await repo.buscarCliente(dados.cliente_id);
-  if (!cliente) throw new AppError('Cliente não encontrada', 404);
-  if (cliente.status === 'inativa') throw new AppError('Cliente inativa', 409);
+  // Cliente existente (cliente_id) ou cadastro rápido só com o nome (cliente_novo).
+  if (dados.cliente_id !== undefined) {
+    const cliente = await repo.buscarCliente(dados.cliente_id);
+    if (!cliente) throw new AppError('Cliente não encontrada', 404);
+    if (cliente.status === 'inativa') throw new AppError('Cliente inativa', 409);
+  }
 
   const servicos = await validarServicos(dados.servicos);
   const minutos = servicos.reduce((soma, s) => soma + s.duracao_min, 0);
   const { inicio, fim, fuso } = await repo.calcularPeriodo(dados.data, dados.hora, minutos);
   await checarBloqueios(inicio, fim, fuso, dados.forcar_bloqueio, usuario);
 
+  // Tudo já foi validado: só agora a cliente rápida é criada, para não deixar cadastros soltos.
+  let clienteId = dados.cliente_id;
+  const criouCliente = dados.cliente_novo !== undefined;
+  if (criouCliente) {
+    const nova = await clientesRepo.criar({
+      nome: dados.cliente_novo.nome,
+      telefone: dados.cliente_novo.telefone,
+      data_nascimento: null,
+      alergias_obs: null,
+      observacoes: null,
+      consentimento_whatsapp: true,
+    });
+    clienteId = nova.id;
+  }
+
+  let id;
   try {
-    const id = await repo.criar({
-      cliente_id: dados.cliente_id,
+    id = await repo.criar({
+      cliente_id: clienteId,
       inicio,
       fim,
       observacoes: dados.observacoes,
       servicos,
     });
-    await lembretes.agendarSeguro(id);
-    return repo.buscarPorId(id);
   } catch (erro) {
+    // Se o horário foi ocupado nesse meio tempo, desfaz o cadastro rápido.
+    if (criouCliente) await clientesRepo.remover(clienteId).catch(() => {});
     throw traduzirConflito(erro);
   }
+
+  await lembretes.agendarSeguro(id);
+  return repo.buscarPorId(id);
 }
 
 export async function remarcar(id, dados, usuario) {

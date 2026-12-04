@@ -1,6 +1,7 @@
 import * as repo from '../repositories/clientes.repository.js';
 import { AppError } from '../utils/AppError.js';
 import * as agendamentosRepo from '../repositories/agendamentos.repository.js';
+import * as lembretes from './lembretes.service.js';
 
 const ehAdmin = (papel) => papel === 'admin';
 
@@ -30,8 +31,23 @@ export async function criar(dados, papel) {
 }
 
 export async function atualizar(id, dados, papel) {
+  const antes = await repo.buscarPorId(id);
+  if (!antes) throw new AppError('Cliente não encontrada', 404);
+
   const cliente = await repo.atualizar(id, dados, { editaAlergias: ehAdmin(papel) });
   if (!cliente) throw new AppError('Cliente não encontrada', 404);
+
+  // Celular preenchido (ou consentimento mudado): refaz os lembretes dos próximos atendimentos.
+  if (
+    antes.telefone !== cliente.telefone ||
+    antes.consentimento_whatsapp !== cliente.consentimento_whatsapp
+  ) {
+    try {
+      await lembretes.recalcularDaCliente(id);
+    } catch (erro) {
+      console.error(`Falha ao recalcular lembretes da cliente ${id}:`, erro);
+    }
+  }
   return visivel(cliente, papel);
 }
 

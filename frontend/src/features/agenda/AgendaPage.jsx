@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { api } from '../../lib/api.js';
@@ -22,6 +22,7 @@ const botaoIcone =
   'flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-line bg-white text-ink hover:bg-tint';
 
 export default function AgendaPage() {
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const hoje = hojeNoEstudio();
   const dataParam = params.get('data');
@@ -44,6 +45,7 @@ export default function AgendaPage() {
     queryFn: () => api('/bloqueios', { params: { de, ate } }),
   });
 
+  const criarNoHorario = (dia, hora) => navigate(`/agenda/novo?data=${dia}&hora=${hora}`);
   const ir = (novaData, novaVista = vista) => setParams({ data: novaData, vista: novaVista }, { replace: true });
 
   const erro = agendaQ.error ?? bloqueiosQ.error;
@@ -124,6 +126,8 @@ export default function AgendaPage() {
         </li>
       </ul>
 
+      <p className="mb-3 text-[13px] text-muted">Toque em um horário vazio para agendar.</p>
+
       {erro && (
         <div role="alert" className="mb-3 flex max-w-sm flex-col items-start gap-3">
           <p className="rounded-xl bg-bad-bg px-3.5 py-2.5 text-[13px] text-bad-fg">{erro.message}</p>
@@ -184,6 +188,7 @@ export default function AgendaPage() {
               agendamentos={agendamentos}
               bloqueios={bloqueios}
               aoAbrir={setAberto}
+              aoCriar={criarNoHorario}
             />
           </section>
 
@@ -197,6 +202,7 @@ export default function AgendaPage() {
                 agendamentos={agendamentos}
                 bloqueios={bloqueios}
                 aoAbrir={setAberto}
+                aoCriar={criarNoHorario}
               />
             </section>
           )}

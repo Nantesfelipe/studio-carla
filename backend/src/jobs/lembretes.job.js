@@ -46,6 +46,7 @@ function motivoParaNaoEnviar(d) {
   if (!d.lembrete_ativo) return 'lembretes_desativados';
   if (d.agendamento_status !== 'agendado') return `status_${d.agendamento_status}`;
   if (d.cliente_status === 'inativa') return 'cliente_inativa';
+  if (!d.telefone) return 'sem_telefone';
   if (!d.consentimento_whatsapp) return 'sem_consentimento';
   if (d.minutos_ate_inicio < d.lembrete_antecedencia_minima_minutos) return 'atrasado';
   return null;

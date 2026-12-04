@@ -7,6 +7,8 @@ import ClientesPage, { ClienteVazio } from './features/clientes/ClientesPage.jsx
 import ClienteFormPage from './features/clientes/ClienteFormPage.jsx';
 import ServicosPage from './features/servicos/ServicosPage.jsx';
 import AgendaPage from './features/agenda/AgendaPage.jsx';
+import NovoAgendamentoPage from './features/agenda/NovoAgendamentoPage.jsx';
+import RemarcarPage from './features/agenda/RemarcarPage.jsx';
 import EmBreve from './components/EmBreve.jsx';
 
 export default function App() {
@@ -18,8 +20,8 @@ export default function App() {
           <Route index element={<Navigate to="/inicio" replace />} />
           <Route path="/inicio" element={<InicioPage />} />
           <Route path="/agenda" element={<AgendaPage />} />
-          <Route path="/agenda/novo" element={<EmBreve titulo="Novo agendamento" sessao="S6" />} />
-          <Route path="/agenda/:id/remarcar" element={<EmBreve titulo="Remarcar atendimento" sessao="S6" />} />
+          <Route path="/agenda/novo" element={<NovoAgendamentoPage />} />
+          <Route path="/agenda/:id/remarcar" element={<RemarcarPage />} />
           <Route path="/clientes" element={<ClientesPage />}>
             <Route index element={<ClienteVazio />} />
             <Route path="nova" element={<ClienteFormPage />} />

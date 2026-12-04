@@ -8,10 +8,15 @@ const normalizarTelefone = (valor) => {
   return digitos;
 };
 
-const telefone = z
+// Opcional: a cliente pode ser cadastrada só com o nome (cadastro rápido).
+// Texto vazio, null ou ausente viram null; se vier preenchido, precisa ser um celular válido.
+export const telefone = z
   .string()
-  .transform(normalizarTelefone)
-  .refine((d) => /^55\d{2}9\d{8}$/.test(d), 'Informe um celular com DDD (ex.: 67 99111-2222)');
+  .trim()
+  .transform((valor) => (valor === '' ? null : normalizarTelefone(valor)))
+  .refine((d) => d === null || /^55\d{2}9\d{8}$/.test(d), 'Informe um celular com DDD (ex.: 67 99111-2222)')
+  .nullish()
+  .transform((valor) => valor ?? null);
 
 const dataValida = (valor) => {
   const data = new Date(`${valor}T00:00:00Z`);

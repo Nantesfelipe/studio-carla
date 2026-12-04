@@ -88,3 +88,8 @@ export async function atualizarStatus(id, status) {
   );
   return rows[0] ?? null;
 }
+
+// Usado só para desfazer um cadastro rápido quando o agendamento não pôde ser criado.
+export async function remover(id) {
+  await query('DELETE FROM clientes WHERE id = $1', [id]);
+}

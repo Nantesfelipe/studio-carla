@@ -35,3 +35,34 @@ export function posicao(horaInicio, horaFim, faixa) {
 }
 
 export const textoDosServicos = (servicos) => servicos.map((s) => s.nome).join(' + ');
+
+const doisDigitos = (n) => String(n).padStart(2, '0');
+
+// Toque num ponto da coluna do dia -> 'HH:MM' arredondado para baixo, de 30 em 30 min.
+export function horaDoToque(y, faixa) {
+  const meias = Math.max(0, Math.floor((y / PX_HORA) * 2));
+  const minutos = Math.min(faixa.ini * 60 + meias * 30, 23 * 60 + 30);
+  return `${doisDigitos(Math.floor(minutos / 60))}:${doisDigitos(minutos % 60)}`;
+}
+
+// '10:00' + 90 -> '11:30' (null se passar da meia-noite)
+export function somarMinutos(hhmm, minutos) {
+  const total = minutosDe(hhmm) + minutos;
+  if (total >= 1440) return null;
+  return `${doisDigitos(Math.floor(total / 60))}:${doisDigitos(total % 60)}`;
+}
+
+// Soma preços em string ('50.00') sem usar decimal de ponto flutuante.
+export function somarPrecos(precos) {
+  const centavos = precos.reduce((soma, preco) => {
+    const [inteiro, cents = '00'] = String(preco).split('.');
+    return soma + Number(inteiro) * 100 + Number(cents.padEnd(2, '0').slice(0, 2));
+  }, 0);
+  return `${Math.floor(centavos / 100)}.${doisDigitos(centavos % 100)}`;
+}
+
+// O servidor recusa horário bloqueado; a admin pode insistir.
+export const ehErroDeBloqueio = (erro) =>
+  erro?.status === 409 && String(erro.message).startsWith('Horário bloqueado');
+
+export const textoDoBloqueio = (erro) => String(erro.message).split('. A administradora')[0];

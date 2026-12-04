@@ -8,6 +8,7 @@ import { ArrowLeft } from 'lucide-react';
 import { api, ErroApi } from '../../lib/api.js';
 import { useAuth } from '../../app/auth-context.js';
 import { telefoneBonito } from '../../lib/formatar.js';
+import AvisoCelular from '../../components/AvisoCelular.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import AreaTexto from '../../components/AreaTexto.jsx';
 import Botao from '../../components/Botao.jsx';
@@ -18,7 +19,9 @@ const celularValido = (valor) => /^(55)?\d{2}9\d{8}$/.test(valor.replace(/\D/g, 
 
 const esquema = z.object({
   nome: z.string().trim().min(2, 'Informe o nome'),
-  telefone: z.string().refine(celularValido, 'Informe um celular com DDD (ex.: 67 99111-2222)'),
+  telefone: z
+    .string()
+    .refine((v) => v.trim() === '' || celularValido(v), 'Informe um celular com DDD (ex.: 67 99111-2222)'),
   data_nascimento: z.string(),
   alergias_obs: z.string().max(500, 'Máximo de 500 caracteres'),
   observacoes: z.string().max(1000, 'Máximo de 1000 caracteres'),
@@ -56,6 +59,7 @@ function Formulario({ cliente }) {
   function atualizarListas() {
     queryClient.invalidateQueries({ queryKey: ['clientes'] });
     queryClient.invalidateQueries({ queryKey: ['cliente'] });
+    queryClient.invalidateQueries({ queryKey: ['agenda'] });
     queryClient.invalidateQueries({ queryKey: ['resumo'] });
   }
 
@@ -65,7 +69,7 @@ function Formulario({ cliente }) {
 
     const corpo = {
       nome: valores.nome.trim(),
-      telefone: valores.telefone,
+      telefone: valores.telefone.trim(),
       data_nascimento: valores.data_nascimento || null,
       observacoes: valores.observacoes.trim() || null,
       consentimento_whatsapp: valores.consentimento_whatsapp,
@@ -131,7 +135,11 @@ function Formulario({ cliente }) {
             <h2 className="truncate font-serif text-[28px] font-semibold leading-tight">
               {editando ? cliente.nome : 'Nova cliente'}
             </h2>
-            {editando && <p className="text-[13px] text-muted">{telefoneBonito(cliente.telefone)}</p>}
+            {editando && (
+              <p className="text-[13px] text-muted">
+                {cliente.telefone ? telefoneBonito(cliente.telefone) : 'Sem celular cadastrado'}
+              </p>
+            )}
           </div>
           {inativa && <Chip>Inativa</Chip>}
         </div>
@@ -140,6 +148,12 @@ function Formulario({ cliente }) {
           <p role="alert" className="rounded-xl bg-bad-bg px-3.5 py-2.5 text-[13px] text-bad-fg">
             {erroApi}
           </p>
+        )}
+        {ehAdmin && editando && !cliente.telefone && (
+          <AvisoCelular>
+            Sem o celular desta cliente, não conseguimos enviar a confirmação e o lembrete por WhatsApp. Quando puder,
+            que tal preencher o campo abaixo?
+          </AvisoCelular>
         )}
         {salvo && (
           <p role="status" className="rounded-xl bg-ok-bg px-3.5 py-2.5 text-[13px] text-ok-fg">
@@ -150,7 +164,7 @@ function Formulario({ cliente }) {
         <div className="grid grid-cols-1 gap-4 desk:grid-cols-2">
           <Campo rotulo="Nome" autoComplete="off" erro={errors.nome?.message} {...register('nome')} />
           <Campo
-            rotulo="Celular (WhatsApp)"
+            rotulo="Celular (WhatsApp, opcional)"
             type="tel"
             inputMode="tel"
             autoComplete="off"

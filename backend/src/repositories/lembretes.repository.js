@@ -2,7 +2,7 @@ import { query } from '../config/db.js';
 
 export async function dadosDoAgendamento(id) {
   const { rows } = await query(
-    `SELECT a.id, a.status, a.inicio, c.consentimento_whatsapp
+    `SELECT a.id, a.status, a.inicio, c.consentimento_whatsapp, c.telefone
        FROM agendamentos a JOIN clientes c ON c.id = a.cliente_id
       WHERE a.id = $1`,
     [id]
@@ -77,15 +77,18 @@ export async function cancelarPendente(agendamentoId, motivo) {
   );
 }
 
-export async function idsParaRecalculo() {
+// clienteId = null recalcula todos; com id, só os atendimentos daquela cliente.
+export async function idsParaRecalculo(clienteId = null) {
   const { rows } = await query(
     `SELECT a.id
        FROM agendamentos a
        LEFT JOIN lembretes l ON l.agendamento_id = a.id
       WHERE a.status = 'agendado' AND a.inicio > now()
+        AND ($1::bigint IS NULL OR a.cliente_id = $1::bigint)
         AND (l.id IS NULL
           OR (l.status IN ('pendente', 'ignorado') AND NOT l.horario_alterado)
-          OR l.motivo_ignorado = 'lembretes_desativados')`
+          OR l.motivo_ignorado = 'lembretes_desativados')`,
+    [clienteId]
   );
   return rows.map((r) => r.id);
 }

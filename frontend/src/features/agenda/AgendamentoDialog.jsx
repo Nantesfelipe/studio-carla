@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api.js';
+import { useAuth } from '../../app/auth-context.js';
 import { agoraNoEstudio, dataPorExtenso, moeda, telefoneBonito } from '../../lib/formatar.js';
+import AvisoCelular from '../../components/AvisoCelular.jsx';
 import Botao from '../../components/Botao.jsx';
 import Campo from '../../components/Campo.jsx';
 import Chip from '../../components/Chip.jsx';
@@ -19,6 +21,7 @@ const ROTULO = {
 
 function Conteudo({ agendamento: a, aoFechar }) {
   const queryClient = useQueryClient();
+  const { ehAdmin } = useAuth();
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [concluindo, setConcluindo] = useState(false);
@@ -69,12 +72,28 @@ function Conteudo({ agendamento: a, aoFechar }) {
           {a.cliente_nome}
         </Link>
         <p className="text-[13px] text-muted">
-          {telefoneBonito(a.cliente_telefone)} ·{' '}
-          <a href={`https://wa.me/${a.cliente_telefone}`} target="_blank" rel="noreferrer" className="text-plum hover:underline">
-            WhatsApp
-          </a>
+          {a.cliente_telefone ? (
+            <>
+              {telefoneBonito(a.cliente_telefone)} ·{' '}
+              <a href={`https://wa.me/${a.cliente_telefone}`} target="_blank" rel="noreferrer" className="text-plum hover:underline">
+                WhatsApp
+              </a>
+            </>
+          ) : (
+            'Sem celular cadastrado'
+          )}
         </p>
       </div>
+
+      {ehAdmin && editavel && !a.cliente_telefone && (
+        <AvisoCelular>
+          Sem o celular de {a.cliente_nome}, não conseguimos enviar a confirmação por WhatsApp. Quando puder, que tal{' '}
+          <Link to={`/clientes/${a.cliente_id}`} className="font-semibold underline">
+            completar os dados dela
+          </Link>
+          ?
+        </AvisoCelular>
+      )}
 
       <ul className="divide-y divide-line rounded-xl border border-line bg-white">
         {a.servicos.map((s) => (

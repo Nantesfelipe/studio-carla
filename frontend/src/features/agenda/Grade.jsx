@@ -1,5 +1,5 @@
 import { diaDoMes, diaSemanaAbreviado } from '../../lib/formatar.js';
-import { PX_HORA, posicao, textoDosServicos } from './agenda-utils.js';
+import { PX_HORA, horaDoToque, posicao, textoDosServicos } from './agenda-utils.js';
 
 const COR = {
   agendado: 'border-rose bg-chip-bg text-ink',
@@ -60,7 +60,7 @@ function Atendimento({ agendamento: a, faixa, aoAbrir }) {
   );
 }
 
-export default function Grade({ dias, hoje, faixa, agendamentos, bloqueios, aoAbrir, comCabecalho }) {
+export default function Grade({ dias, hoje, faixa, agendamentos, bloqueios, aoAbrir, aoCriar, comCabecalho }) {
   const horas = Array.from({ length: faixa.fim - faixa.ini }, (_, i) => faixa.ini + i);
   const colunas = { gridTemplateColumns: `3.25rem repeat(${dias.length}, minmax(0, 1fr))` };
 
@@ -97,8 +97,14 @@ export default function Grade({ dias, hoje, faixa, agendamentos, bloqueios, aoAb
           <div
             key={dia}
             data-dia={dia}
-            className={`relative border-l border-line ${LINHAS}`}
+            className={`relative border-l border-line ${LINHAS} ${aoCriar ? 'cursor-pointer' : ''}`}
             style={{ height: horas.length * PX_HORA }}
+            onClick={(e) => {
+              // só conta o toque no fundo da coluna, não em atendimentos ou bloqueios
+              if (!aoCriar || e.target !== e.currentTarget) return;
+              const topo = e.currentTarget.getBoundingClientRect().top;
+              aoCriar(dia, horaDoToque(e.clientY - topo, faixa));
+            }}
           >
             {bloqueios
               .filter((b) => b.data_inicio <= dia && b.data_fim >= dia)

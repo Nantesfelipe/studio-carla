@@ -36,7 +36,10 @@ export async function agendar(agendamentoId) {
   const calc = await repo.calcularEnvio(ag.inicio);
   let status = 'pendente';
   let motivo = null;
-  if (!ag.consentimento_whatsapp) {
+  if (!ag.telefone) {
+    status = 'ignorado';
+    motivo = 'sem_telefone';
+  } else if (!ag.consentimento_whatsapp) {
     status = 'ignorado';
     motivo = 'sem_consentimento';
   } else if (calc.passou) {
@@ -67,6 +70,12 @@ export async function cancelarSeguro(agendamentoId, motivo) {
 
 export async function recalcularTodos() {
   const ids = await repo.idsParaRecalculo();
+  for (const id of ids) await agendarSeguro(id);
+}
+
+// Chamado quando o celular ou o consentimento da cliente mudam.
+export async function recalcularDaCliente(clienteId) {
+  const ids = await repo.idsParaRecalculo(clienteId);
   for (const id of ids) await agendarSeguro(id);
 }
 

@@ -20,7 +20,9 @@ export function tratarErros(err, req, res, next) {
   }
   // códigos de erro do PostgreSQL
   if (err.code === '23505') {
-    return res.status(409).json({ erro: 'Já existe um registro com esses dados' });
+    return res.status(409).json({
+      erro: MENSAGENS_DUPLICADO[err.constraint] ?? 'Já existe um registro com esses dados',
+    });
   }
   if (err.code === '23503') {
     return res.status(400).json({ erro: 'Referência inválida (ex.: categoria inexistente)' });

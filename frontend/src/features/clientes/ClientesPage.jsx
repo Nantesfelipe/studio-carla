@@ -132,7 +132,7 @@ export default function ClientesPage() {
               <Avatar nome={c.nome} inativa={c.status === 'inativa'} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{c.nome}</span>
-                <span className="text-[13px] text-muted">{telefoneBonito(c.telefone)}</span>
+                <span className="text-[13px] text-muted">{c.telefone ? telefoneBonito(c.telefone) : 'Sem celular'}</span>
               </span>
               {c.status === 'inativa' && <Chip>Inativa</Chip>}
               {c.status === 'pendente' && <Chip tom="aviso">Pendente</Chip>}
